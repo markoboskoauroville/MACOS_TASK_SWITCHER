@@ -204,6 +204,18 @@ final class Remote {
         case "/windows":
             let (list, tw, th) = DockHiding.windows()
             return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: ["windows": list, "tw": tw, "th": th])) ?? Data())
+        case "/switcher/open":                                   // v19: the APPLICATION SWITCHER (Switchboard.swift)
+            func d(_ k: String) -> Double? { u?.queryItems?.first { $0.name == k }?.value.flatMap(Double.init) }
+            if s.row != nil { s.close() }                        // the ⌃ square, if open, goes
+            let j = s.board.open(px: d("px"), py: d("py"), aspect: d("aspect"))
+            return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: j)) ?? Data())
+        case "/switcher/close":
+            s.board.close(restore: true)
+            return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: s.board.state())) ?? Data())
+        case "/switcher/state":
+            return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: s.board.state())) ?? Data())
+        case "/switcher/list":
+            return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: ["apps": s.board.list()])) ?? Data())
         case "/menuclose":
             closeMenus()
             return ("200 OK", "application/json", Data("{\"ok\":true}".utf8))

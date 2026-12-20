@@ -12,7 +12,7 @@ import Carbon.HIToolbox
 
 // v10 (30.10.2026, Marko: "If permissions are not set, it needs to have text in the top right"): PERMISSIONS
 // v11 (31.10.2026, Marko: "Each needs to have the same user interface elements. On, off and top"): TOP beside ✕
-let VERSION = 18
+let VERSION = 19
 let RELEASES = "https://github.com/markoboskoauroville/MACOS_TASK_SWITCHER/releases/latest"
 let DEFAULT_HOTKEY = "ctrl+`"
 let DOUBLE_DEFAULT = 0.4
@@ -52,6 +52,7 @@ final class Toast {
 
 final class Switcher: ObservableObject {
     let dock = DockList(), grid = Grid(), weather = Weather(), calendar = CalendarFeed(), keys = HotKeys(), ctrl = CtrlTap()
+    let board = Switchboard()                                    // v19: the phone's APPLICATION SWITCHER (Switchboard.swift)
     lazy var remote = Remote(self)
     var row: [DockApp]?
     var lit = 0, cols = 1
@@ -70,6 +71,32 @@ final class Switcher: ObservableObject {
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] n in
             if let id = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier { self?.dock.touch(id) }
+            if let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { self?.board.history.activated(a); self?.board.refresh() }
+        }
+        // v19: the history of open and closed apps for the APPLICATION SWITCHER
+        board.history.load()
+        nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            if let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { self?.board.history.launched(a); self?.board.refresh() }
+        }
+        nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            if let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { self?.board.history.terminated(a); self?.board.refresh() }
+        }
+        board.onPick = { [weak self] e in
+            if let d = self?.dock.byId(e.id) { self?.open(d); return }      // a Dock app: as the square opens it (companions too)
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: e.id).first {
+                app.unhide(); app.activate(options: [.activateAllWindows])
+            } else {
+                let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: e.id) ?? URL(fileURLWithPath: e.path)
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
+            }
+        }
+        do {
+            // for a test: open and close the switcher from outside
+            let d = DistributedNotificationCenter.default()
+            d.addObserver(forName: Notification.Name("community.auroville.dockswitcher.switcher"), object: nil, queue: .main) { [weak self] _ in
+                guard let self = self else { return }
+                if self.board.isOpen { self.board.close(restore: true) } else { _ = self.board.open(px: nil, py: nil, aspect: nil) }
+            }
         }
         HotKeys.onStep = { [weak self] dir in self?.step(dir) }
         ctrl.seconds = { [weak self] in self?.doubleSeconds() ?? DOUBLE_DEFAULT }
