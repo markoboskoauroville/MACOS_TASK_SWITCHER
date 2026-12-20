@@ -188,7 +188,8 @@ final class Switchboard {
     }
     func list() -> [[String: Any]] {
         let (o, c) = history.ordered()
-        return o.map { ["id": $0.id, "name": $0.name, "open": true] } + c.map { ["id": $0.id, "name": $0.name, "open": false] }
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        return o.map { ["id": $0.id, "name": $0.name, "open": true, "front": $0.id == front] } + c.map { ["id": $0.id, "name": $0.name, "open": false, "front": false] }
     }
     /// the order changes while it is open (an app activated or closed): drawn again
     func refresh() { if isOpen { layout() } }

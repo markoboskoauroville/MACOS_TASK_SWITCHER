@@ -189,8 +189,11 @@ final class Remote {
             }
             return ("200 OK", "application/json", (try? JSONSerialization.data(withJSONObject: ["apps": list])) ?? Data())
         case "/icon":
-            guard let a = s.dock.byId(id) else { return missing }
-            return ("200 OK", "image/png", icon(a))
+            // v20: any app of the switcher's history too, not only the Dock's (the phone draws the grid itself)
+            if let a = s.dock.byId(id) { return ("200 OK", "image/png", icon(a)) }
+            guard let e = s.board.history.list.first(where: { $0.id == id }) else { return missing }
+            let img = NSWorkspace.shared.icon(forFile: e.path); img.size = NSSize(width: 128, height: 128)
+            return ("200 OK", "image/png", icon(DockApp(id: e.id, name: e.name, path: e.path, icon: img)))
         case "/menu":
             let ok = openMenu()
             return (ok ? "200 OK" : "409 Conflict", "application/json", Data("{\"ok\":\(ok),\"trusted\":\(AXIsProcessTrusted())}".utf8))
@@ -220,9 +223,10 @@ final class Remote {
             closeMenus()
             return ("200 OK", "application/json", Data("{\"ok\":true}".utf8))
         case "/open":
-            guard let a = s.dock.byId(id) else { return missing }
             if s.row != nil { s.close() }                        // the square, if it is open on the Mac, goes
-            s.open(a)
+            if let a = s.dock.byId(id) { s.open(a) }
+            else if let e = s.board.history.list.first(where: { $0.id == id }) { s.board.onPick?(e) }   // v20: any app of the history
+            else { return missing }
             return ("200 OK", "application/json", Data("{\"ok\":true}".utf8))
         default:
             return missing
