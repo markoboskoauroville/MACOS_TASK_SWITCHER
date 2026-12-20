@@ -90,4 +90,4 @@ screen the phone is viewing: square tiles with NO gaps, icon + name, thumb-sized
 in the phone's portrait proportion (the phone sends its aspect); vertical scroll; a tap = switch to (or start) the app,
 close the switcher, the viewer goes to that app's window. (3) Order: open apps first, most recently used top left; below,
 apps that were open and are now closed, most recently closed first (small file, survives restart, cap ~60); live order.
-The ⌃ double-tap square stays. (4) Updater and existing doors untouched. **Status:** saved 20.12.2026, work starting.
+The ⌃ double-tap square stays. (4) Updater and existing doors untouched. **Status:** 20.12.2026: v19 full-screen panel built and proven by picture; then Marko chose a LOCAL grid on the phone, so v20 serves /switcher/list, /icon and /open for every history app and the panel is no longer opened by the phone. v20 installed and running. Waits for Marko's thumb test (phone v79).
