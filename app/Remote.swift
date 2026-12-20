@@ -349,7 +349,7 @@ enum DockHiding {
         let me = ProcessInfo.processInfo.processIdentifier
         let info = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
         var out: [(Int, Double, Double, [String: Any])] = []
-        for w in info {
+        for (z, w) in info.enumerated() {                       // v18: z = 0 is the window in front (the list is front to back)
             guard (w[kCGWindowLayer as String] as? Int) == 0, (w[kCGWindowOwnerPID as String] as? Int32) != me,
                   let b = w[kCGWindowBounds as String] as? [String: Any], let r = CGRect(dictionaryRepresentation: b as CFDictionary),
                   r.width > 120, r.height > 80, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { continue }
@@ -361,7 +361,7 @@ enum DockHiding {
             let x = Double(s.left - minL + (vis.minX - s.left) * s.k), y = Double(s.top - minT + (vis.minY - s.top) * s.k)
             out.append((si, Double(s.left), Double(mid.x * 10000 + mid.y), [
                 "app": w[kCGWindowOwnerName as String] as? String ?? "", "title": w[kCGWindowName as String] as? String ?? "",
-                "x": x, "y": y, "w": Double(vis.width * s.k), "h": Double(vis.height * s.k)]))
+                "x": x, "y": y, "w": Double(vis.width * s.k), "h": Double(vis.height * s.k), "z": z]))
         }
         let sorted = out.sorted { ($0.1, $0.2) < ($1.1, $1.2) }.map { $0.3 }
         return (sorted, tw, th)
